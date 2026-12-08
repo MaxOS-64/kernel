@@ -103,12 +103,15 @@ void* BumpAllocator::expand_heap(size_t size) {
     // previous chunk is free but cant contain the size required)
     chunk_header_t* prev_chunk = chunk->prev_chunk();
     bool adjacent = (uintptr_t)prev_chunk + CHUNK_HEADER_SIZE + prev_chunk->size == (uintptr_t)chunk;
+
     if (!prev_chunk->allocated && adjacent) {
 
         // The new chunk gets merged into the previous one (its header stops existing), so hand back the merged chunk
-        chunk_header_t* merged = chunk->prev_chunk();
-        unallocate((void*)((size_t)chunk + CHUNK_HEADER_SIZE));
-        return merged;
+        prev_chunk->size += CHUNK_HEADER_SIZE + chunk->size;
+        prev_chunk->next = nullptr;
+
+        m_last_memory_chunk = prev_chunk;
+        return prev_chunk;
     }
 
     return chunk;
