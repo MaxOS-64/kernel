@@ -187,8 +187,8 @@ bool PhysicalMemoryManager::check_aligned(size_t size) {
  */
 void* PhysicalMemoryManager::allocate_frame() {
 
-	// Wait for the lock
-	m_lock.lock();
+    // Prevent race conditions
+    LockGuard lock(m_lock);
 
 	// If not initialised, cant use the bitmap or higher half mapped physical memory so use leftover kernel memory already
 	// mapped in loader.s
@@ -198,7 +198,6 @@ void* PhysicalMemoryManager::allocate_frame() {
 		void* address = (void*) ((uintptr_t) m_mmap->addr + (m_setup_frames * PAGE_SIZE));
 		m_setup_frames++;
 
-		m_lock.unlock();
 		return address;
 	}
 
@@ -221,9 +220,6 @@ void* PhysicalMemoryManager::allocate_frame() {
 			m_bit_map[row] |= (1ULL << column);
 			m_used_frames++;
 
-			// Thread safe
-			m_lock.unlock();
-
 			// Calculate the address
 			uint64_t frame_address = (row * ROW_BITS) + column;
 			frame_address *= PAGE_SIZE;
@@ -238,7 +234,6 @@ void* PhysicalMemoryManager::allocate_frame() {
 
 	// Error frame not found
 	ASSERT(false, "Frame not found\n");
-	m_lock.unlock();
 	return nullptr;
 }
 
@@ -249,14 +244,13 @@ void* PhysicalMemoryManager::allocate_frame() {
  */
 void PhysicalMemoryManager::free_frame(void* address) {
 
-    m_lock.lock();
+    // Prevent race conditions
+    LockGuard lock(m_lock);
 
     // Mark the frame as not used
 	m_used_frames--;
 	uint64_t frame_address = (uint64_t) address / PAGE_SIZE;
 	m_bit_map[frame_address / ROW_BITS] &= ~(1ULL << (frame_address % ROW_BITS));
-
-	m_lock.unlock();
 }
 
 /**
@@ -269,7 +263,8 @@ void PhysicalMemoryManager::free_frame(void* address) {
  */
 void* PhysicalMemoryManager::allocate_area(uint64_t start_address, size_t size) {
 
-	m_lock.lock();
+    // Prevent race conditions
+    LockGuard lock(m_lock);
 
 	// Store the information about the frames needed to be allocated for this size
 	size_t frame_count = size_to_frames(size);
@@ -320,14 +315,12 @@ void* PhysicalMemoryManager::allocate_area(uint64_t start_address, size_t size) 
 			}
 
 			// Return start of the block of adjacent frames
-			m_lock.unlock();
 			return (void*) (start_address + (start_row * ROW_BITS + start_column) * PAGE_SIZE);
 
 		}
 	}
 
 	// Not enough free frames adjacent to each other
-	m_lock.unlock();
 	ASSERT(false, "Cannot allocate that much memory\n");
 	return nullptr;
 }
@@ -348,15 +341,13 @@ void PhysicalMemoryManager::free_area(uint64_t start_address, size_t size) {
 	if(frame_address >= m_bitmap_size)
 		return;
 
-	// Wait until other threads have finished other memory operations
-	m_lock.lock();
+    // Prevent race conditions
+    LockGuard lock(m_lock);
 
 	// Mark the frames as not used
 	m_used_frames -= frame_count;
 	for(uint32_t i = 0; i < frame_count; ++i)
 		m_bit_map[(frame_address + i) / ROW_BITS] &= ~(1ULL << ((frame_address + i) % ROW_BITS));
-
-	m_lock.unlock();
 }
 
 /**
@@ -790,8 +781,8 @@ void PhysicalMemoryManager::reserve(uint64_t address, size_t size, const char* t
 	ASSERT(address + size < m_memory_size, "Attempt to reserve region bigger then the memory can contain: 0x%x-0x%x\n",
 	       address, address + size);
 
-	// Wait to be able to reserve
-	m_lock.lock();
+    // Prevent race conditions
+    LockGuard lock(m_lock);
 
 	// Align to a page, if rounding down need to correct the range
 	size_t aligned_address = align_direct_to_page(address);
@@ -809,9 +800,6 @@ void PhysicalMemoryManager::reserve(uint64_t address, size_t size, const char* t
 
 	// Update the used frames
 	m_used_frames += page_count;
-
-	// Clear the lock
-	m_lock.unlock();
 	Logger::DEBUG() << "Reserved Address for " << type << ": 0x" << aligned_address << " - 0x" << aligned_address + size
 	                << " (length of 0x" << size << ")\n";
 }
