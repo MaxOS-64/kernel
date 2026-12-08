@@ -358,13 +358,12 @@ Process::~Process() {
  */
 void Process::add_thread(Thread* thread) {
 
-	m_lock.lock();
+    // Prevent race conditions
+    LockGuard lock(m_lock);
 
 	// Store the thread
 	m_threads.push_back(thread);
 	thread->parent_pid = m_pid;
-
-	m_lock.unlock();
 }
 
 /**
@@ -373,6 +372,9 @@ void Process::add_thread(Thread* thread) {
  * @param tid
  */
 void Process::remove_thread(uint64_t tid) {
+
+    // Prevent race conditions
+    LockGuard lock(m_lock);
 
 	// Find the thread
 	for (uint32_t i = 0; i < m_threads.size(); i++) {
@@ -417,6 +419,9 @@ void Process::set_pid(uint64_t pid) {
  * @return The threads of the process
  */
 Vector<Thread*> Process::threads() {
+
+    // Prevent race conditions
+    LockGuard lock(m_lock);
 
 	return m_threads;
 }

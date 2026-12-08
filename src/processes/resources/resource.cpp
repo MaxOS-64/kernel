@@ -11,6 +11,7 @@
 #include "processes/resources/scheduler_resources.h"
 
 using namespace MaxOS;
+using namespace MaxOS::common;
 using namespace MaxOS::processes;
 using namespace MaxOS::processes::resources;
 
@@ -51,19 +52,17 @@ resource_type_t BaseResourceRegistry::type() {
  */
 Resource* BaseResourceRegistry::get_resource(string const& name) {
 
-    m_lock.lock();
+    // Prevent race conditions
+    LockGuard lock(m_lock);
 
 	// Resource isn't stored in this registry
-	if(m_resources.find(name) == m_resources.end()) {
-	    m_lock.unlock();
+	if(m_resources.find(name) == m_resources.end())
 		return nullptr;
-	}
 
-	// Increment the use count of the resource and return it
+	// Record this usage
 	m_resource_uses[name]++;
-	auto resource = m_resources[name];
 
-	m_lock.unlock();
+	auto resource = m_resources[name];
     return resource;
 }
 
@@ -75,18 +74,16 @@ Resource* BaseResourceRegistry::get_resource(string const& name) {
  */
 bool BaseResourceRegistry::register_resource(Resource* resource) {
 
-    m_lock.lock();
+    // Prevent race conditions
+    LockGuard lock(m_lock);
 
 	// Resource name is already stored in this registry
-	if(m_resources.find(resource->name()) != m_resources.end()) {
-	    m_lock.unlock();
+	if(m_resources.find(resource->name()) != m_resources.end())
 		return false;
-	}
 
 	m_resources.insert(resource->name(), resource);
 	m_resource_uses.insert(resource->name(), 0);
 
-	m_lock.unlock();
 	return true;
 }
 
@@ -99,28 +96,24 @@ bool BaseResourceRegistry::register_resource(Resource* resource) {
  */
 void BaseResourceRegistry::close_resource(Resource* resource, size_t flags) {
 
-    m_lock.lock();
+    // Prevent race conditions
+    LockGuard lock(m_lock);
 
 	// Resource isn't stored in this registry
-	if(m_resources.find(resource->name()) == m_resources.end()) {
-	    m_lock.unlock();
+	if(m_resources.find(resource->name()) == m_resources.end())
 		return;
-	}
 
 	m_resource_uses[resource->name()]--;
 
 	// Don't close a resource that has more processes using it
-	if(m_resource_uses[resource->name()]) {
-	    m_lock.unlock();
+	if(m_resource_uses[resource->name()])
 	    return;
-	}
 
 	// Can safely close the resource
 	resource->close(flags);
 	m_resources.erase(resource->name());
 	m_resource_uses.erase(resource->name());
 
-    m_lock.unlock();
 	delete resource;
 }
 
