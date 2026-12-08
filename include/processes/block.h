@@ -10,6 +10,7 @@
 #define MAXOS_PROCESSES_BLOCK_H
 
 #include <libcommon/vector.h>
+#include <libcommon/spinlock.h>
 
 namespace MaxOS::processes {
 
@@ -25,7 +26,7 @@ namespace MaxOS::processes {
      *
      * @todo move to libcommon
      */
-    class BlockingLock {
+    class BlockingLock : public common::Lock {
 
         private:
             bool m_locked = false;
@@ -37,12 +38,12 @@ namespace MaxOS::processes {
             BlockingLock();
             ~BlockingLock();
 
-            void lock();
-            void unlock();
-            [[nodiscard]] bool is_locked() const;
+            void lock() final;
+            void unlock() final;
+            [[nodiscard]] bool is_locked() const final;
 
-            void acquire();
-            void release();
+            void acquire() final;
+            void release() final;
 
     };
 
