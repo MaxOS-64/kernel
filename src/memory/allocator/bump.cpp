@@ -5,6 +5,7 @@
 #include <memory/allocator/bump.h>
 
 using namespace MaxOS;
+using namespace MaxOS::common;
 using namespace MaxOS::memory;
 using namespace MaxOS::memory::allocator;
 
@@ -143,12 +144,14 @@ void BumpAllocator::setup_region(uintptr_t address, size_t length) {
  */
 void* BumpAllocator::allocate(size_t size) {
 
-    chunk_header_t* result = nullptr;
-
     // Nothing to allocate
     if (size == 0)
         return nullptr;
 
+    // Prevent race conditions
+    LockGuard lock(m_allocator_lock);
+
+    chunk_header_t* result = nullptr;
     size = align(size);
 
     // Find the next free chunk that is big enough
@@ -215,6 +218,9 @@ void BumpAllocator::unallocate(void* pointer) {
     if (pointer == nullptr)
         return;
 
+    // Prevent race conditions
+    LockGuard lock(m_allocator_lock);
+
     // Check bounds
     auto heap_start = (uintptr_t)m_first_memory_chunk;
     auto heap_end = (uintptr_t)m_last_memory_chunk + CHUNK_HEADER_SIZE + m_last_memory_chunk->size;
@@ -270,6 +276,9 @@ void BumpAllocator::unallocate(void* pointer) {
  * @return The amount of memory used
  */
 size_t BumpAllocator::amount_used() {
+
+    // Prevent race conditions
+    LockGuard lock(m_allocator_lock);
 
     size_t result = 0;
 

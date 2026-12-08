@@ -9,6 +9,7 @@
 #include <cstdint>
 
 #include <libcommon/assert.h>
+#include <libcommon/spinlock.h>
 
 #include <memory/allocator/allocator.h>
 
@@ -47,16 +48,17 @@ namespace MaxOS::memory::allocator {
 	class BumpAllocator : public MemoryAllocator {
 
 		private:
+	        common::Spinlock m_allocator_lock;
+
 			chunk_header_t* m_first_memory_chunk = nullptr;
 			chunk_header_t* m_last_memory_chunk = nullptr;
 
-			void* expand_heap(size_t size) final;
-			virtual void* allocate_extra_space(size_t requested_size, size_t& actual_size);
+	        bool m_setup = false;
 
-			bool m_setup = false;
+            void* expand_heap(size_t size) final;
+            virtual void* allocate_extra_space(size_t requested_size, size_t& actual_size);
 
-
-		public:
+        public:
 			BumpAllocator();
 			virtual ~BumpAllocator();
 
