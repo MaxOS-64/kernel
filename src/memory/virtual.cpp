@@ -340,6 +340,38 @@ void VirtualMemoryManager::free(void* address, bool reusable_pages) {
     chunk->start_address = 0;
 }
 
+void* VirtualMemoryManager::allocate_dma(size_t size, uint64_t* physical_out) {
+
+
+    size = PhysicalMemoryManager::align_up_to_page(size, PAGE_SIZE);
+
+    // Must be contiguous frames
+    auto* pmm = PhysicalMemoryManager::s_current_manager;
+    auto physical = (uintptr_t)pmm->allocate_area(0, size);
+    if (physical == 0)
+        return nullptr;
+
+    // Store physical output so that devices can use if needed
+    *physical_out = physical;
+
+    // Error: 32 bit DMA can't reach above 4GB
+    if (physical + size > 0x100000000ULL) {
+        pmm->free_area(physical, size);
+        return nullptr;
+    }
+
+    // Map into the calling process
+    auto* vmm = GlobalScheduler::current_process()->memory_manager->vmm();
+    void* virtual_address = vmm->load_shared_memory(physical, size);
+    if (virtual_address == nullptr) {
+        pmm->free_area(physical, size);
+        return nullptr;
+    }
+
+    // Clear the old contents
+    memset(virtual_address, 0, size);
+}
+
 /**
  * @brief Returns the amount of memory used
  *

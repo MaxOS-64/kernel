@@ -32,6 +32,8 @@ SyscallManager::SyscallManager()
 
 	set_syscall_handler(SyscallType::ALLOCATE_MEMORY, syscall_allocate_memory);
 	set_syscall_handler(SyscallType::FREE_MEMORY, syscall_free_memory);
+    set_syscall_handler(SyscallType::ALLOCATE_DMA, syscall_allocate_dma);
+    set_syscall_handler(SyscallType::FREE_DMA, syscall_free_dma);
 
 	set_syscall_handler(SyscallType::RESOURCE_CREATE, syscall_resource_create);
 	set_syscall_handler(SyscallType::RESOURCE_OPEN, syscall_resource_open);
@@ -164,6 +166,46 @@ syscall_args_t* SyscallManager::syscall_free_memory(syscall_args_t* args) {
 	MemoryManager::free(address);
 
 	return args;
+}
+
+/**
+ * @brief System call to allocate and map a block of dma (direct memory access) memory
+ *
+ * @param args Arg0 = size, Arg1 = physical address of the allocated block
+ * @return Virtual (user) address of the allocated block
+ */
+syscall_args_t* SyscallManager::syscall_allocate_dma(syscall_args_t* args) {
+
+    args->return_value = 0;
+
+    // Extract params
+    size_t size = args->arg0;
+    auto* physical_out = (uint64_t*)args->arg1;
+
+    // Validate params
+    if (size == 0 || physical_out == nullptr)
+        return args;
+
+    // Allocate the DMA
+    auto address = GlobalScheduler::current_process()->memory_manager->vmm()->allocate_dma(size, physical_out);
+    if (address == nullptr)
+        return args;
+
+    args->return_value = (uint64_t)address;
+    return args;
+
+}
+
+/**
+ * @brief System call to free a block of direct memory
+ *
+ * @param args Arg0 = address
+ * @return Nothing
+ */
+syscall_args_t* SyscallManager::syscall_free_dma(syscall_args_t* args) {
+
+    NOT_IMPLEMENTED;
+
 }
 
 /**

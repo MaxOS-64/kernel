@@ -73,9 +73,11 @@ namespace MaxOS::system {
 			static syscall_args_t* syscall_klog(syscall_args_t* args);
 
 			static syscall_args_t* syscall_allocate_memory(syscall_args_t* args);
-			static syscall_args_t* syscall_free_memory(syscall_args_t* args);
+            static syscall_args_t* syscall_free_memory(syscall_args_t* args);
+            static syscall_args_t* syscall_allocate_dma(syscall_args_t* args);  //@todo as flags instead?
+            static syscall_args_t* syscall_free_dma(syscall_args_t* args);
 
-			static syscall_args_t* syscall_resource_create(syscall_args_t* args);
+            static syscall_args_t* syscall_resource_create(syscall_args_t* args);
 			static syscall_args_t* syscall_resource_open(syscall_args_t* args);
 			static syscall_args_t* syscall_resource_close(syscall_args_t* args);
 			static syscall_args_t* syscall_resource_write(syscall_args_t* args);
