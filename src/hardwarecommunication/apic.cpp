@@ -434,7 +434,7 @@ void IOAPIC::set_redirect(interrupt_redirect_t* redirect) {
 	}
 
 	// Write the redirect
-	write_redirect(redirect->index, &entry);
+    write_redirect(redirect->index, &entry);
 }
 
 /**
@@ -445,13 +445,17 @@ void IOAPIC::set_redirect(interrupt_redirect_t* redirect) {
  */
 void IOAPIC::set_redirect_mask(uint8_t index, bool mask) {
 
-	// Read the current entry
-	RedirectionEntry entry = {};
-	read_redirect(index, &entry);
+    // Ensure the pin exists.
+    if (index > m_max_redirect_entry)
+        return;
 
-	// Set the mask
-	entry.mask = mask;
-	write_redirect(index, &entry);
+    // Read the current redirection entry
+    RedirectionEntry entry = {};
+    read_redirect(index, &entry);
+
+    // Set the mask
+    entry.mask = mask;
+    write_redirect(index, &entry);
 }
 
 /**

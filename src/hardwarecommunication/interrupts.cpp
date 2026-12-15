@@ -88,7 +88,7 @@ cpu_status_t* InterruptHandler::handle_interrupt(cpu_status_t* status) {
 }
 
 UserInterrupt::UserInterrupt(const string& name, size_t irq, resource_type_t type)
-: InterruptHandler(HARDWARE_INTERRUPT_OFFSET + (uint8_t)irq, (uint8_t)irq, (uint8_t)irq),
+: InterruptHandler(HARDWARE_INTERRUPT_OFFSET + (uint8_t)irq, (uint8_t)irq, (uint8_t)(0x10 + irq * 2)),
   Resource(name, 0, type),
   m_irq(irq)
 {
@@ -110,7 +110,8 @@ void UserInterrupt::handle_interrupt() {
 
 void UserInterrupt::mask(bool masked) {
 
-    InterruptManager::active_interrupt_manager()->active_apic()->io_apic()->set_redirect_mask(m_irq, masked);
+    uint8_t register_index = 0x10 + (m_irq * 2);
+    InterruptManager::active_interrupt_manager()->active_apic()->io_apic()->set_redirect_mask(register_index, masked);
 }
 
 int UserInterrupt::read(void* buffer, size_t size, size_t flags) {
@@ -309,8 +310,19 @@ InterruptManager::InterruptManager() {
 	set_interrupt_descriptor_table_entry(HARDWARE_INTERRUPT_OFFSET + 0x00, &HandleInterruptRequest0x00, InterruptPrivilegeLevel::KERNEL_ONLY);   // APIC Timer Interrupt
 	set_interrupt_descriptor_table_entry(HARDWARE_INTERRUPT_OFFSET + 0x01, &HandleInterruptRequest0x01, InterruptPrivilegeLevel::KERNEL_ONLY);   // Keyboard Interrupt
 	set_interrupt_descriptor_table_entry(HARDWARE_INTERRUPT_OFFSET + 0x02, &HandleInterruptRequest0x02, InterruptPrivilegeLevel::KERNEL_ONLY);   // PIT Interrupt
-	set_interrupt_descriptor_table_entry(HARDWARE_INTERRUPT_OFFSET + 0x04, &HandleInterruptRequest0x04, InterruptPrivilegeLevel::KERNEL_ONLY);   // Serial Interrupt
-	set_interrupt_descriptor_table_entry(HARDWARE_INTERRUPT_OFFSET + 0x0C, &HandleInterruptRequest0x0C, InterruptPrivilegeLevel::KERNEL_ONLY);   // Mouse Interrupt
+    set_interrupt_descriptor_table_entry(HARDWARE_INTERRUPT_OFFSET + 0x03, &HandleInterruptRequest0x03, InterruptPrivilegeLevel::KERNEL_ONLY);
+    set_interrupt_descriptor_table_entry(HARDWARE_INTERRUPT_OFFSET + 0x04, &HandleInterruptRequest0x04, InterruptPrivilegeLevel::KERNEL_ONLY);   // Serial Interrupt
+    set_interrupt_descriptor_table_entry(HARDWARE_INTERRUPT_OFFSET + 0x05, &HandleInterruptRequest0x05, InterruptPrivilegeLevel::KERNEL_ONLY);
+    set_interrupt_descriptor_table_entry(HARDWARE_INTERRUPT_OFFSET + 0x06, &HandleInterruptRequest0x06, InterruptPrivilegeLevel::KERNEL_ONLY);
+    set_interrupt_descriptor_table_entry(HARDWARE_INTERRUPT_OFFSET + 0x07, &HandleInterruptRequest0x07, InterruptPrivilegeLevel::KERNEL_ONLY);
+    set_interrupt_descriptor_table_entry(HARDWARE_INTERRUPT_OFFSET + 0x08, &HandleInterruptRequest0x08, InterruptPrivilegeLevel::KERNEL_ONLY);
+    set_interrupt_descriptor_table_entry(HARDWARE_INTERRUPT_OFFSET + 0x09, &HandleInterruptRequest0x09, InterruptPrivilegeLevel::KERNEL_ONLY);
+    set_interrupt_descriptor_table_entry(HARDWARE_INTERRUPT_OFFSET + 0x0A, &HandleInterruptRequest0x0A, InterruptPrivilegeLevel::KERNEL_ONLY);
+    set_interrupt_descriptor_table_entry(HARDWARE_INTERRUPT_OFFSET + 0x0B, &HandleInterruptRequest0x0B, InterruptPrivilegeLevel::KERNEL_ONLY);
+    set_interrupt_descriptor_table_entry(HARDWARE_INTERRUPT_OFFSET + 0x0C, &HandleInterruptRequest0x0C, InterruptPrivilegeLevel::KERNEL_ONLY);   // Mouse Interrupt
+    set_interrupt_descriptor_table_entry(HARDWARE_INTERRUPT_OFFSET + 0x0D, &HandleInterruptRequest0x0D, InterruptPrivilegeLevel::KERNEL_ONLY);
+    set_interrupt_descriptor_table_entry(HARDWARE_INTERRUPT_OFFSET + 0x0E, &HandleInterruptRequest0x0E, InterruptPrivilegeLevel::KERNEL_ONLY);
+    set_interrupt_descriptor_table_entry(HARDWARE_INTERRUPT_OFFSET + 0x0F, &HandleInterruptRequest0x0F, InterruptPrivilegeLevel::KERNEL_ONLY);
 
 	// Set up the software interrupts
 	set_interrupt_descriptor_table_entry(HARDWARE_INTERRUPT_OFFSET + 0x60, &HandleInterruptRequest0x60, InterruptPrivilegeLevel::USERSPACE);   // System Call Interrupt - Privilege Level 3 so that user space can call it
