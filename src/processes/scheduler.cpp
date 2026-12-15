@@ -321,11 +321,17 @@ system::cpu_status_t* GlobalScheduler::force_remove_process(Process* process) {
 /**
  * @brief Gets the process on the currently executing core
  *
+ * @param force If true, will return the current process even if inactive (must be setup)
  * @return The current process, or nullptr if not found
  */
-Process* GlobalScheduler::current_process() {
-	if(!s_instance || !s_instance ->m_active)
+Process* GlobalScheduler::current_process(bool force) {
+
+    // Not setup yet
+    if(!s_instance)
 		return nullptr;
+
+    if (!force && !s_instance ->m_active)
+        return nullptr;
 
 	return core_scheduler()->current_process();
 }

@@ -72,7 +72,7 @@ namespace MaxOS::processes {
 			static uint64_t remove_process(Process* process);
 			static system::cpu_status_t* force_remove_process(Process* process);
 
-			static Process* current_process();
+			static Process* current_process(bool force = false);
 			static Process* get_process(uint64_t pid);
 			static uint64_t next_pid();
 

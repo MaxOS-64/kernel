@@ -419,7 +419,7 @@ void CPU::stack_trace(size_t level, cpu_status_t* status) {
 	for (size_t current_level = 0; current_level < level; current_level++) {
 
 		// Print the frame
-		auto function = resolve_symbol(frame->rip);
+		auto function = frame->rip < HIGHER_HALF_KERNEL_OFFSET ? "<userspace function>" : resolve_symbol(frame->rip);
 		Logger::ERROR() << "(" << current_level << "): " << (function ? function : "Unknown()")  << " at 0x" << frame->rip << "\n";
 
 		// Next frame
@@ -468,7 +468,7 @@ void CPU::PANIC(char const* message, cpu_status_t* status) {
 	panic_lock.lock();
 
 	// Get the current process
-	Process* process = GlobalScheduler::current_process();
+	Process* process = GlobalScheduler::current_process(true);
 
 	// Print using the backend
     Logger::Out()   << "\n";
@@ -479,7 +479,7 @@ void CPU::PANIC(char const* message, cpu_status_t* status) {
 	// Info about the running process
 	Logger::ERROR() << "Process: " << (process ? process->name.c_str() : "Kernel") << "\n";
 	if (process)
-		Logger::ERROR() << "After running for " << process->total_ticks() << " ticks (system uptime: " << GlobalScheduler::core_scheduler()->ticks() << " ticks)\n";
+		Logger::ERROR() << "After running for " << (int)process->total_ticks() << " ticks (system uptime: " << (int)GlobalScheduler::core_scheduler()->ticks() << " ticks)\n";
 
 	// Stack trace
 	Logger::ERROR() << "----------------------------\n";
@@ -528,7 +528,7 @@ cpu_status_t* CPU::prepare_for_panic(cpu_status_t* status, const string& msg) {
 		Process* process = GlobalScheduler::current_process();
 
 		// If the faulting address is in lower half just kill the process and move on
-		if (status && !memory::PhysicalMemoryManager::in_higher_region(status->rip)) {
+		if (status && !PhysicalMemoryManager::in_higher_region(status->rip)) {
 		    Logger::Out() << "\n";
             Logger::ERROR() << msg;
             Logger::ERROR() << "CPU Panicked (i " << (int)status->interrupt_number << ") in process " << process->name.c_str() << " at 0x" << status->rip << " - killing process\n";

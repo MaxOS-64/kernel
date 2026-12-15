@@ -370,6 +370,7 @@ void* VirtualMemoryManager::allocate_dma(size_t size, uint64_t* physical_out) {
 
     // Clear the old contents
     memset(virtual_address, 0, size);
+    return virtual_address;
 }
 
 /**
