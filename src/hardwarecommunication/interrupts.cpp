@@ -96,8 +96,6 @@ UserInterrupt::UserInterrupt(const string& name, size_t irq, resource_type_t typ
 {
     // Show how the pin ended up configured
     auto* io_apic = InterruptManager::active_interrupt_manager()->active_apic()->io_apic();
-    Logger::DEBUG() << "UserInterrupt: irq " << (uint64_t) irq << " vector 0x" << (uint64_t) (HARDWARE_INTERRUPT_OFFSET + irq)
-                    << " redirect low=0x" << (uint64_t) io_apic->read(0x10 + irq * 2) << " high=0x" << (uint64_t) io_apic->read(0x11 + irq * 2) << "\n";
 }
 
 UserInterrupt::~UserInterrupt() {
@@ -111,7 +109,6 @@ void UserInterrupt::handle_interrupt() {
     // Stop future interrupts until it is handled (@todo just queue them?)
     mask(true);
     m_pending = true;
-    Logger::DEBUG() << "UserInterrupt: irq " << (uint64_t) m_irq << " fired\n";
 }
 
 void UserInterrupt::mask(bool masked) {
