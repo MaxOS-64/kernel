@@ -445,10 +445,6 @@ void IOAPIC::set_redirect(interrupt_redirect_t* redirect) {
  */
 void IOAPIC::set_redirect_mask(uint8_t index, bool mask) {
 
-    // Ensure the pin exists.
-    if (index > m_max_redirect_entry)
-        return;
-
     // Read the current redirection entry
     RedirectionEntry entry = {};
     read_redirect(index, &entry);

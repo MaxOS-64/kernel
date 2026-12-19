@@ -46,7 +46,7 @@ namespace MaxOS::hardwarecommunication {
 		protected:
 			uint8_t m_interrupt_number;     ///<  The interrupt number this handler handles
 
-			explicit InterruptHandler(uint8_t interrupt_number, int64_t redirect = -1, uint64_t redirect_index = 0);
+			explicit InterruptHandler(uint8_t interrupt_number, int64_t redirect = -1, uint64_t redirect_index = 0, uint64_t flags = 0);
 			virtual ~InterruptHandler();
 
 		public:
@@ -162,8 +162,10 @@ namespace MaxOS::hardwarecommunication {
 	 * @brief Alias for IDTR struct
 	 */
 	typedef struct PACKED IDTR {
+
 		uint16_t limit; ///< The size of the IDT
 		uint64_t base;  ///< The start address of the IDT
+
 	} idtr_t;
 
 	/**

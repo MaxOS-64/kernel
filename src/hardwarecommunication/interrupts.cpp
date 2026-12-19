@@ -24,7 +24,7 @@ using namespace MaxOS::processes::resources;
  * @param redirect What legacy interrupt to redirect from (-1 for no redirection)
  * @param redirect_index Which index of the legacy interrupt to redirect from
  */
-InterruptHandler::InterruptHandler(uint8_t interrupt_number, int64_t redirect, uint64_t redirect_index)
+InterruptHandler::InterruptHandler(uint8_t interrupt_number, int64_t redirect, uint64_t redirect_index, uint64_t flags)
 : m_interrupt_number(interrupt_number)
 {
 
@@ -46,7 +46,7 @@ InterruptHandler::InterruptHandler(uint8_t interrupt_number, int64_t redirect, u
 			.index = (uint8_t) redirect_index,
 			.interrupt = m_interrupt_number,
 			.destination = 0x00,
-			.flags = 0x00,
+			.flags = flags,
 			.mask = false,
 	};
 	io_apic->set_redirect(&temp);
@@ -87,12 +87,17 @@ cpu_status_t* InterruptHandler::handle_interrupt(cpu_status_t* status) {
 	return status;
 }
 
+//@todo lots of bs here
+
 UserInterrupt::UserInterrupt(const string& name, size_t irq, resource_type_t type)
-: InterruptHandler(HARDWARE_INTERRUPT_OFFSET + (uint8_t)irq, (uint8_t)irq, (uint8_t)(0x10 + irq * 2)),
+: InterruptHandler(HARDWARE_INTERRUPT_OFFSET + (uint8_t)irq, (uint8_t)irq, (uint8_t)(0x10 + irq * 2), (1ULL << 15) | (1ULL << 13)),
   Resource(name, 0, type),
   m_irq(irq)
 {
-
+    // Show how the pin ended up configured
+    auto* io_apic = InterruptManager::active_interrupt_manager()->active_apic()->io_apic();
+    Logger::DEBUG() << "UserInterrupt: irq " << (uint64_t) irq << " vector 0x" << (uint64_t) (HARDWARE_INTERRUPT_OFFSET + irq)
+                    << " redirect low=0x" << (uint64_t) io_apic->read(0x10 + irq * 2) << " high=0x" << (uint64_t) io_apic->read(0x11 + irq * 2) << "\n";
 }
 
 UserInterrupt::~UserInterrupt() {
@@ -106,10 +111,12 @@ void UserInterrupt::handle_interrupt() {
     // Stop future interrupts until it is handled (@todo just queue them?)
     mask(true);
     m_pending = true;
+    Logger::DEBUG() << "UserInterrupt: irq " << (uint64_t) m_irq << " fired\n";
 }
 
 void UserInterrupt::mask(bool masked) {
 
+    //@todo aut do this?
     uint8_t register_index = 0x10 + (m_irq * 2);
     InterruptManager::active_interrupt_manager()->active_apic()->io_apic()->set_redirect_mask(register_index, masked);
 }
